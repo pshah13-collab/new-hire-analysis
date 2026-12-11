@@ -21,7 +21,7 @@ All data lives in one PostgreSQL database reached exclusively through Prisma —
 
 | User | What they do in the app |
 |---|---|
-| **HR admin** | Adds hires (which creates their task list and check-in schedule), records departures, runs the AI briefing, creates and tracks intervention actions, closes out records |
+| **HR admin** | Adds hires (which creates their task list and check-in schedule), records departures, runs the risk briefing, creates and tracks intervention actions, closes out records |
 | **Hiring manager** | Opens their hire's profile, ticks checklist items, runs the 30/60/90-day check-in (scores the three questions), sees the playbook for their struggling hires |
 | **Leadership** | Reads the Impact page — how many hires finished, how many left, whether follow-ups worked, which managers show quiet-departure patterns |
 

@@ -98,7 +98,7 @@ model CheckIn {
   @@map("check_ins")
 }
 
-// The AI-generated risk briefing for a hire: flight-risk score, narrative
+// The generated risk briefing for a hire: flight-risk score, narrative
 // summary, and recommended interventions. One per hire (regenerated).
 model HireBriefing {
   id        String   @id @default(cuid())

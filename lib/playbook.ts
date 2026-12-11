@@ -1,5 +1,5 @@
 // The intervention playbook: curated HR plays matched to a hire's
-// current signals. Where the AI summary explains the situation, the
+// current signals. Where the risk summary explains the situation, the
 // playbook prescribes what to do — always visible on the profile,
 // no generation step, one click to run.
 

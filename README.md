@@ -31,7 +31,7 @@ Everything in the database hangs off one person: the **hire**. Adding a hire cre
 erDiagram
     NEW_HIRE ||--o{ TASK : "gets a checklist<br/>(9 tasks auto-created)"
     NEW_HIRE ||--o{ CHECK_IN : "gets 30/60/90-day<br/>check-ins (3 auto-created)"
-    NEW_HIRE ||--o| HIRE_BRIEFING : "gets one AI risk summary<br/>(regenerated on demand)"
+    NEW_HIRE ||--o| HIRE_BRIEFING : "gets one risk summary<br/>(regenerated on demand)"
     NEW_HIRE ||--o{ ACTION_ITEM : "gets follow-up actions<br/>(from plays or added by HR)"
 
     NEW_HIRE {
