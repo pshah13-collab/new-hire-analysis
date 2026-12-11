@@ -1,9 +1,9 @@
-# New Hire Tracker
+# New Hire Analysis
 
 An internal HR tool for the first 90 days of every new hire. New hires often
 leave early, and the warning signs (an unfinished checklist, a bad day-30
 check-in, a manager nobody clicks with) get lost in email threads and
-spreadsheets. New Hire Tracker keeps all of it in one place, flags risk automatically,
+spreadsheets. New Hire Analysis keeps all of it in one place, flags risk automatically,
 reads the signals HR doesn't have time to read, and — most importantly —
 drives the follow-up until it's actually done.
 

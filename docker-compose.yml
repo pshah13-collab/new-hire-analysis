@@ -1,30 +1,32 @@
+name: new-hire-analysis
+
 services:
   db:
     image: postgres:16-alpine
-    container_name: hr-onboarding-db
+    container_name: new-hire-analysis-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: hr
       POSTGRES_PASSWORD: hr
-      POSTGRES_DB: hr_onboarding
+      POSTGRES_DB: new_hire_analysis
     ports:
       - "5434:5432"
     volumes:
-      - hr_pgdata:/var/lib/postgresql/data
+      - new-hire-analysis_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U hr -d hr_onboarding"]
+      test: ["CMD-SHELL", "pg_isready -U hr -d new_hire_analysis"]
       interval: 5s
       timeout: 3s
       retries: 10
 
   app:
     build: .
-    container_name: hr-onboarding-app
+    container_name: new-hire-analysis-app
     restart: unless-stopped
     ports:
       - "3003:3000"
     environment:
-      DATABASE_URL: postgresql://hr:hr@db:5432/hr_onboarding?schema=public
+      DATABASE_URL: postgresql://hr:hr@db:5432/new_hire_analysis?schema=public
       AI_PROVIDER: none
       NEXT_TELEMETRY_DISABLED: "1"
     depends_on:
@@ -32,4 +34,4 @@ services:
         condition: service_healthy
 
 volumes:
-  hr_pgdata:
+  new-hire-analysis_pgdata:
