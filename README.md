@@ -131,10 +131,18 @@ The database and app start together. On first boot the schema is migrated and de
 2. **Install dependencies and set up the database** (one time)
 
    ```bash
+   cp .env.example .env   # creates the env file Prisma and the app read
    npm install
    npx prisma migrate deploy
-   npx prisma db seed   # loads demo data (including pre-generated risk summaries)
+   npx prisma db seed     # loads demo data (including pre-generated risk summaries)
    ```
+
+   `.env` holds the database connection string (`DATABASE_URL`, pointing at
+   localhost:5434) and is git-ignored — each machine creates it once. Prisma
+   fails with `Missing required environment variable: DATABASE_URL` if it's
+   missing. `npm install` also generates the Prisma client (postinstall
+   hook); if you ever see `@prisma/client did not initialize yet`, run
+   `npx prisma generate`.
 
 3. **Run the app**
 
