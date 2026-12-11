@@ -15,6 +15,7 @@ import PlaybookCard from "@/components/PlaybookCard";
 import { parseStoredAnalysis } from "@/lib/ai/analysis";
 import { riskLevelFor } from "@/lib/ai/briefing";
 import { matchPlays } from "@/lib/playbook";
+import { quietDepartures } from "@/lib/ai/patterns";
 import { checkInAverage } from "@/lib/risk";
 import { leftReasonLabel } from "@/lib/labels";
 import type { RecommendedAction } from "@/lib/ai/types";
@@ -48,6 +49,20 @@ async function HireDetailContent({
   });
 
   if (!hire) notFound();
+
+  // Indirect signal: earlier hires left this same manager's team in their
+  // first 90 days despite healthy feedback — worth knowing before the
+  // numbers here turn bad.
+  const managerLeftHires = hire.status === "ACTIVE"
+    ? await db.newHire.findMany({
+        where: { managerName: hire.managerName, status: "LEFT" },
+        include: {
+          checkIns: { orderBy: { dayNumber: "asc" } },
+          tasks: { orderBy: { dueDate: "asc" } },
+        },
+      })
+    : [];
+  const managerQuietDepartures = quietDepartures(managerLeftHires);
 
   const risk = assessRisk(hire);
   const activeRisk = risk.atRisk && hire.status === "ACTIVE";
@@ -168,6 +183,14 @@ async function HireDetailContent({
             )}
           </div>
         ) : null}
+
+        {managerQuietDepartures.length > 0 && hire.status === "ACTIVE" && (
+          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            Manager history: {managerQuietDepartures.length} earlier hire
+            {managerQuietDepartures.length === 1 ? "" : "s"} left this team within their first 90 days
+            despite healthy check-in scores. Keep this placement on the radar even when the numbers look fine.
+          </div>
+        )}
 
         <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div className="rounded-lg bg-slate-50 p-3">

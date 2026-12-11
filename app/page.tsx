@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { db } from "@/lib/db";
 import { assessRisk, checkInAverage, overdueTasks } from "@/lib/risk";
-import { managerPatterns, departmentPatterns } from "@/lib/ai/patterns";
+import { managerPatterns, departmentPatterns, quietDepartures, quietDepartureManagerPatterns } from "@/lib/ai/patterns";
 import { RiskBadge, PriorityBadge } from "@/components/Badges";
 import { fmtDate, daysOnBoard, fmtShortDate } from "@/lib/format";
 import { HireStatus } from "@prisma/client";
@@ -88,6 +88,9 @@ async function DashboardContent() {
   // Cross-hire patterns — the "it's not the hires, it's the manager" signal.
   const mgrPatterns = managerPatterns(hires);
   const deptPatterns = departmentPatterns(hires);
+  // Quiet departures: left early with healthy feedback — invisible in
+  // every per-hire view, loud when they cluster under one manager.
+  const quietMgrPatterns = quietDepartureManagerPatterns(quietDepartures(hires));
 
   const allTasks = relevant.flatMap((h) => h.tasks);
   const taskCompletion =
@@ -258,10 +261,20 @@ async function DashboardContent() {
         <div className="grid gap-4 px-5 py-4 md:grid-cols-2">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Manager signals</p>
-            {mgrPatterns.length === 0 ? (
+            {mgrPatterns.length === 0 && quietMgrPatterns.length === 0 ? (
               <p className="mt-2 text-sm text-slate-500">No manager-level pattern in the current data.</p>
             ) : (
               <ul className="mt-2 space-y-2">
+                {quietMgrPatterns.map((p) => (
+                  <li key={p.manager} className="rounded-lg border border-amber-100 bg-amber-50/60 p-3">
+                    <p className="text-sm font-semibold text-slate-800">{p.manager}</p>
+                    <p className="text-xs text-amber-700">
+                      {p.departures} hires left in their first 90 days despite healthy check-in scores —
+                      the pattern points at the manager, not the onboarding
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">{p.names.join(", ")}</p>
+                  </li>
+                ))}
                 {mgrPatterns.map((p) => (
                   <li key={p.manager} className="rounded-lg border border-red-100 bg-red-50/60 p-3">
                     <p className="text-sm font-semibold text-slate-800">{p.manager}</p>

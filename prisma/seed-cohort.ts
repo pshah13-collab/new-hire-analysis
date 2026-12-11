@@ -280,6 +280,24 @@ function noFollowLeftHire(
   };
 }
 
+// The quiet exit: checklist done, feedback green all the way, gone before
+// day 90. Never flagged — which is exactly why these departures matter in
+// clusters: they point at the manager, not the onboarding.
+function quietLeftHire(
+  name: string, role: string, dept: string, mgr: string, startDaysAgo: number,
+  leftDaysAgo: number, leftReason: LeftReason
+): SeedHire {
+  const v = nextStory();
+  return {
+    ...base(name, role, dept, mgr, startDaysAgo),
+    status: HireStatus.LEFT,
+    leftDaysAgo,
+    leftReason,
+    tasksDone: 9,
+    checkIns: healthyCheckIns(startDaysAgo, v),
+  };
+}
+
 function openHire(
   name: string, role: string, dept: string, mgr: string, startDaysAgo: number, low: LowDim
 ): SeedHire {
@@ -357,5 +375,11 @@ export function generateCohort(): SeedHire[] {
     recoveredHire("Kaia Storm", "Technical Support Engineer", DEPT_SUP, MGR_GRACE, 79, "environment"),
     notImprovedHire("Lev Petrov", "Customer Support Specialist", DEPT_SUP, MGR_GRACE, 87, "team"),
     noFollowLeftHire("Nadia Sethi", "Customer Support Specialist", DEPT_SUP, MGR_GRACE, 48, 10, LeftReason.PERSONAL, "manager"),
+    // Quiet departures clustering under one manager — healthy feedback,
+    // complete checklists, still gone. The dashboard should catch this.
+    quietLeftHire("Noor Haddad", "Platform Engineer", DEPT_ENG, "Victor Hale", 95, 40, LeftReason.PERSONAL),
+    quietLeftHire("Sam Okoro", "Solutions Architect", DEPT_ENG, "Victor Hale", 75, 28, LeftReason.TEAM),
+    healthyHire("Umara Sheikh", "DevOps Engineer", DEPT_ENG, "Victor Hale", 50),
+    quietLeftHire("Talia Brooks", "Support Enablement Lead", DEPT_SUP, MGR_GRACE, 70, 25, LeftReason.PERSONAL),
   ];
 }

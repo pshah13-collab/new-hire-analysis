@@ -10,6 +10,7 @@ import {
 } from "@/lib/outcome";
 import { leftReasonLabel, LEFT_REASONS } from "@/lib/labels";
 import { PriorityBadge } from "@/components/Badges";
+import { quietDepartures } from "@/lib/ai/patterns";
 import { fmtDate, fmtShortDate, daysOnBoard } from "@/lib/format";
 import { HireStatus } from "@prisma/client";
 
@@ -133,7 +134,10 @@ async function ImpactContent() {
   const anyRecoveryData = recovery.some((r) => r.n > 0);
 
   // Why people left — from the departure reasons HR records at offboarding.
-  const leftHires = hires.filter((h) => h.status === HireStatus.LEFT);  const reasonCounts = LEFT_REASONS.map((r) => ({
+  const leftHires = hires.filter((h) => h.status === HireStatus.LEFT);
+  // Quiet departures: left early despite healthy feedback — the indirect
+  // signal that something around the role (often the manager) is off.
+  const quiet = quietDepartures(hires);  const reasonCounts = LEFT_REASONS.map((r) => ({
     ...r,
     count: leftHires.filter((h) => h.leftReason === r.value).length,
   }));
@@ -286,6 +290,13 @@ async function ImpactContent() {
           {leftHires.length > 0 && leftHires.length < 15 && (
             <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
               Small sample — only {leftHires.length} departure{leftHires.length === 1 ? "" : "s"} so far.
+            </p>
+          )}
+          {quiet.length > 0 && (
+            <p className="mt-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800">
+              {quiet.length} of {leftHires.length} left within their first 90 days despite healthy
+              check-in scores ({quiet.map((q) => q.name).join(", ")}). Recorded reasons rarely tell the
+              full story there — worth a closer look at the surrounding team or manager.
             </p>
           )}
         </div>
