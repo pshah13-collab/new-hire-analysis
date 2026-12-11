@@ -1,6 +1,17 @@
 import type { HireStatus } from "@prisma/client";
 import { daysUntil } from "@/lib/format";
 
+// Marks hard-to-replace roles (leads, managers, scarce skills) that get
+// priority retention treatment: stricter risk bar, top of every list.
+export function PriorityBadge({ highStake }: { highStake: boolean }) {
+  if (!highStake) return null;
+  return (
+    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+      High-stake role
+    </span>
+  );
+}
+
 export function RiskBadge({ atRisk }: { atRisk: boolean }) {
   return atRisk ? (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">

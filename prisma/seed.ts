@@ -498,6 +498,8 @@ async function main() {
         managerName: seed.managerName,
         startDate,
         status: seed.status ?? HireStatus.ACTIVE,
+        // Leads / managers / scarce-skill titles get priority retention.
+        highStake: /lead|manager|head|director|principal|architect/i.test(seed.role),
         leftDate: seed.leftDaysAgo != null ? addDays(now, -seed.leftDaysAgo) : null,
         leftReason: seed.leftDaysAgo != null ? seed.leftReason ?? null : null,
         tasks: { create: tasks },

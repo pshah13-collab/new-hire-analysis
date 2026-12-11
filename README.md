@@ -65,7 +65,7 @@ New Hire Analysis closes that loop. It is built to be opened **every day**: HR s
 
 1. When someone leaves, open their profile → **Edit profile** → set status to **Left the company**, record the **departure date** and the **reason for leaving**, and save.
 2. Open the **Impact** tab.
-3. Compare the two groups that matter: flagged hires HR **followed up on** vs. flagged hires **nobody acted on** — how many recovered, how many are still here, how many left before day 90.
+3. Read the results: the verdict on whether follow-ups are working, the recovery rate for flagged hires that received a completed follow-up, how their scores changed, and why people left.
 4. Read **Why people left** (the recorded reasons), browse each hire's trajectory across their check-ins, and check the overall verdict at the top of the page.
 
 ---

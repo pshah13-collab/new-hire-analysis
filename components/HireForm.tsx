@@ -15,6 +15,7 @@ type ExistingHire = {
   managerName: string;
   startDate: Date | string;
   status: HireStatus;
+  highStake?: boolean;
   leftDate?: Date | string | null;
   leftReason?: string | null;
 };
@@ -27,6 +28,7 @@ const emptyForm = {
   managerName: "",
   startDate: "",
   status: "ACTIVE" as HireStatus,
+  highStake: false,
   leftDate: "",
   leftReason: "",
 };
@@ -55,6 +57,7 @@ export default function HireForm({
           managerName: hire.managerName,
           startDate: toDateInputValue(hire.startDate),
           status: hire.status,
+          highStake: hire.highStake ?? false,
           leftDate: hire.leftDate ? toDateInputValue(hire.leftDate) : "",
           leftReason: hire.leftReason ?? "",
         }
@@ -184,6 +187,21 @@ export default function HireForm({
           </div>
         </>
       )}
+
+      <label className="flex items-start gap-3 rounded-md border border-slate-200 px-3 py-2.5 sm:col-span-2">
+        <input
+          type="checkbox"
+          checked={form.highStake}
+          onChange={(e) => set("highStake", e.target.checked)}
+          className="mt-0.5 h-4 w-4"
+        />
+        <span>
+          <span className="block text-sm font-medium text-slate-800">High-stake role</span>
+          <span className="block text-xs text-slate-500">
+            Leads, managers or hard-to-replace skills — held to a stricter risk bar and shown first everywhere.
+          </span>
+        </span>
+      </label>
 
       <div className="flex items-center gap-2 sm:col-span-2">
         <button

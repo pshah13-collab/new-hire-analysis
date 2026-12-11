@@ -42,6 +42,7 @@ export function toBriefingHire(
     department: string;
     managerName: string;
     startDate: Date;
+    highStake: boolean;
     tasks: Task[];
     checkIns: CheckedCheckIn[];
     actions: ActionItem[];
@@ -53,6 +54,7 @@ export function toBriefingHire(
     department: hire.department,
     managerName: hire.managerName,
     startDate: hire.startDate,
+    highStake: hire.highStake,
     tasks: hire.tasks.map(
       (t): BriefingTask => ({
         title: t.title,

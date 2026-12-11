@@ -4,12 +4,12 @@ import { db } from "@/lib/db";
 import {
   assessOutcome,
   checkInAvg,
-  leftBeforeDay90,
   outcomeSortRank,
   OUTCOME_LABELS,
   type OutcomeStatus,
 } from "@/lib/outcome";
 import { leftReasonLabel, LEFT_REASONS } from "@/lib/labels";
+import { PriorityBadge } from "@/components/Badges";
 import { fmtDate, fmtShortDate, daysOnBoard } from "@/lib/format";
 import { HireStatus } from "@prisma/client";
 
@@ -21,14 +21,13 @@ export default function ImpactPage() {
   );
 }
 
-type Verdict = "positive" | "negative" | "neutral" | "insufficient" | "no-comparison";
+type Verdict = "positive" | "negative" | "neutral" | "insufficient";
 
 const verdictStyles: Record<Verdict, { box: string; title: string }> = {
   positive: { box: "border-emerald-200 bg-emerald-50", title: "text-emerald-800" },
   negative: { box: "border-red-200 bg-red-50", title: "text-red-800" },
   neutral: { box: "border-slate-200 bg-slate-50", title: "text-slate-800" },
   insufficient: { box: "border-amber-200 bg-amber-50", title: "text-amber-800" },
-  "no-comparison": { box: "border-sky-200 bg-sky-50", title: "text-sky-800" },
 };
 
 const outcomeBadgeStyles: Record<OutcomeStatus, string> = {
@@ -71,32 +70,18 @@ async function ImpactContent() {
     .filter((x) => x.o.flagged)
     .sort((a, b) => outcomeSortRank(a.o.outcome) - outcomeSortRank(b.o.outcome));
 
-  const groupDone = flagged.filter((x) => x.o.followUp === "done");
-  const groupNone = flagged.filter((x) => x.o.followUp === "none");
+  const doneFollowUps = flagged.filter((x) => x.o.followUp === "done").length;
+  const noneFollowUps = flagged.filter((x) => x.o.followUp === "none").length;
+  const inProgressFollowUps = flagged.length - doneFollowUps - noneFollowUps;
 
-  // Stayed vs left per comparison group. "Left" means left BEFORE day 90 —
-  // someone who recovered and left after finishing the program is not an
-  // onboarding failure. "Still here" is today's truth, even for hires
-  // still mid-program.
-  const stayed = (group: typeof flagged) => group.filter((x) => !leftBeforeDay90(x.hire)).length;
-  const doneStayed = stayed(groupDone);
-  const noneStayed = stayed(groupNone);
-  const doneLeft = groupDone.filter((x) => leftBeforeDay90(x.hire)).length;
-  const noneLeft = groupNone.filter((x) => leftBeforeDay90(x.hire)).length;
-
-  // Known outcomes exclude "pending"/"unsupported" (we can't judge yet).
-  const doneKnown = groupDone.filter(
-    (x) => x.o.outcome === "recovered" || x.o.outcome === "not-improved" || x.o.outcome === "left"
-  );
-  const doneRecovered = groupDone.filter((x) => x.o.outcome === "recovered").length;
-
-  const noneKnown = groupNone.filter(
-    (x) => x.o.outcome === "self-recovered" || x.o.outcome === "left"
-  );
-  const noneRecovered = groupNone.filter((x) => x.o.outcome === "self-recovered").length;
-
-  const savedRateDone = doneKnown.length > 0 ? doneRecovered / doneKnown.length : null;
-  const savedRateNone = noneKnown.length > 0 ? noneRecovered / noneKnown.length : null;
+  // Outcomes we can judge: recovered, not improved, or left before day 90.
+  const doneKnown = flagged
+    .filter((x) => x.o.followUp === "done")
+    .filter(
+      (x) => x.o.outcome === "recovered" || x.o.outcome === "not-improved" || x.o.outcome === "left"
+    );
+  const doneRecovered = doneKnown.filter((x) => x.o.outcome === "recovered").length;
+  const recoveryRate = doneKnown.length > 0 ? doneRecovered / doneKnown.length : null;
 
   let verdict: Verdict;
   let verdictText: string;
@@ -104,30 +89,19 @@ async function ImpactContent() {
     verdict = "insufficient";
     verdictText =
       "No hire has triggered a warning sign yet, so there is nothing to evaluate. The report fills in automatically as check-ins and follow-ups happen.";
-  } else if (doneKnown.length === 0 && noneKnown.length === 0) {
-    verdict = "insufficient";
-    verdictText =
-      "Flagged hires exist, but none has reached the next checkpoint after their warning sign yet. Recovery gets measured on the first completed check-in after the follow-up (e.g. day-60 feedback after a day-30 flag).";
   } else if (doneKnown.length === 0) {
     verdict = "insufficient";
     verdictText =
-      "No flagged hire has completed a follow-up cycle yet, so follow-up effectiveness can't be judged. Hires without any follow-up are tracked as the comparison group.";
-  } else if (noneKnown.length === 0) {
-    verdict = "no-comparison";
-    verdictText = `Every flagged hire with a known outcome received a completed follow-up, and ${pct(doneRecovered, doneKnown.length)} of them recovered at the next checkpoint. There is no unsupported comparison group yet, so the impact of following up can't be isolated.`;
+      "Flagged hires exist, but no follow-up cycle has completed yet. Recovery gets measured on the first completed check-in after the follow-up (e.g. day-60 feedback after a day-30 flag).";
+  } else if ((recoveryRate ?? 0) >= 2 / 3) {
+    verdict = "positive";
+    verdictText = `The follow-up process is working so far: ${pct(doneRecovered, doneKnown.length)} of flagged hires with a completed follow-up recovered at their next checkpoint.`;
+  } else if ((recoveryRate ?? 0) >= 1 / 3) {
+    verdict = "neutral";
+    verdictText = `Recovery is mixed so far: ${pct(doneRecovered, doneKnown.length)} of flagged hires with a completed follow-up recovered at their next checkpoint. Review follow-up quality before scaling the process.`;
   } else {
-    const a = savedRateDone ?? 0;
-    const b = savedRateNone ?? 0;
-    if (a > b) {
-      verdict = "positive";
-      verdictText = `Follow-ups are working so far: ${pct(doneRecovered, doneKnown.length)} of flagged hires with a completed follow-up recovered at their next check-in, vs ${pct(noneRecovered, noneKnown.length)} without any follow-up. ${doneStayed} of ${groupDone.length} are still here with a follow-up vs ${noneStayed} of ${groupNone.length} without (${doneLeft} vs ${noneLeft} left before day 90).`;
-    } else if (a === b) {
-      verdict = "neutral";
-      verdictText = `No measurable difference yet: ${pct(doneRecovered, doneKnown.length)} of supported hires recovered vs ${pct(noneRecovered, noneKnown.length)} unsupported. ${doneStayed} of ${groupDone.length} still here with a follow-up vs ${noneStayed} of ${groupNone.length} without.`;
-    } else {
-      verdict = "negative";
-      verdictText = `Supported hires recovered less often than unsupported ones so far (${pct(doneRecovered, doneKnown.length)} vs ${pct(noneRecovered, noneKnown.length)}). Worth reviewing the quality of the follow-ups before scaling the process.`;
-    }
+    verdict = "negative";
+    verdictText = `Follow-ups are rarely turning things around yet — only ${pct(doneRecovered, doneKnown.length)} recovered at their next checkpoint. Review the quality of the follow-ups before scaling the process.`;
   }
 
   // Per-dimension score recovery among followed-up hires that have both a
@@ -139,7 +113,9 @@ async function ImpactContent() {
   ];
   const recovery = dims.map(({ key, label }) => {
     const pairs: { before: number; after: number }[] = [];
-    for (const { o } of groupDone) {
+    for (const x of flagged) {
+      if (x.o.followUp !== "done") continue;
+      const o = x.o;
       if (!o.firstLow || !o.latest || o.latest.dayNumber <= o.firstLow.dayNumber) continue;
       const before = o.firstLow[key];
       const after = o.latest[key];
@@ -190,9 +166,8 @@ async function ImpactContent() {
             <p className={`text-sm font-bold ${s.title}`}>
               {verdict === "positive" && "Verdict: the follow-up process is working"}
               {verdict === "negative" && "Verdict: follow-ups are not landing yet"}
-              {verdict === "neutral" && "Verdict: no measurable difference yet"}
+              {verdict === "neutral" && "Verdict: recovery is mixed so far"}
               {verdict === "insufficient" && "Verdict: not enough data yet"}
-              {verdict === "no-comparison" && "Verdict: promising, but no comparison group yet"}
             </p>
             <p className={`mt-1 text-sm ${s.title} opacity-90`}>{verdictText}</p>
             <p className="mt-2 text-xs opacity-60">
@@ -212,8 +187,8 @@ async function ImpactContent() {
         <StatCard label="Flagged hires" value={String(flagged.length)} />
         <StatCard
           label="Follow-ups completed"
-          value={String(groupDone.length)}
-          sub={`${groupNone.length} with none · ${flagged.length - groupDone.length - groupNone.length} in progress`}
+          value={String(doneFollowUps)}
+          sub={`${inProgressFollowUps} in progress`}
         />
         <StatCard
           label="Recovered with follow-up"
@@ -222,51 +197,7 @@ async function ImpactContent() {
         />
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-          <header className="border-b border-slate-100 px-5 py-4">
-            <h2 className="font-semibold">The comparison leadership asked for</h2>
-          </header>
-          <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-5 py-2.5">Flagged hires</th>
-                <th className="px-5 py-2.5 text-center">Flagged</th>
-                <th className="px-5 py-2.5 text-center">Still here</th>
-                <th className="px-5 py-2.5 text-center">Left before day 90</th>
-                <th className="px-5 py-2.5 text-center">Recovered</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              <tr>
-                <td className="px-5 py-3 font-medium text-slate-700">Got follow-up actions (completed)</td>
-                <td className="px-5 py-3 text-center">{groupDone.length}</td>
-                <td className="px-5 py-3 text-center font-semibold text-emerald-700">{doneStayed}</td>
-                <td className="px-5 py-3 text-center font-semibold text-red-700">{doneLeft}</td>
-                <td className="px-5 py-3 text-center">
-                  {doneRecovered} of {doneKnown.length} known
-                </td>
-              </tr>
-              <tr>
-                <td className="px-5 py-3 font-medium text-slate-700">Got no follow-up actions</td>
-                <td className="px-5 py-3 text-center">{groupNone.length}</td>
-                <td className="px-5 py-3 text-center font-semibold text-emerald-700">{noneStayed}</td>
-                <td className="px-5 py-3 text-center font-semibold text-red-700">{noneLeft}</td>
-                <td className="px-5 py-3 text-center">
-                  {noneRecovered} of {noneKnown.length} known
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          {doneKnown.length + noneKnown.length < 20 && (
-            <p className="mx-5 mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              Small sample — {doneKnown.length + noneKnown.length} of {flagged.length} flagged hires
-              have a known outcome so far.
-            </p>
-          )}
-        </section>
-
-        <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
           <header className="border-b border-slate-100 px-5 py-4">
             <h2 className="font-semibold">Did the feedback change anything?</h2>
           </header>
@@ -306,7 +237,6 @@ async function ImpactContent() {
             )}
           </div>
         </section>
-      </div>
 
       <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <header className="border-b border-slate-100 px-5 py-4">
@@ -376,6 +306,7 @@ async function ImpactContent() {
                   <Link href={`/hires/${hire.id}`} className="text-sm font-medium text-sky-700 hover:underline">
                     {hire.name}
                   </Link>
+                  <PriorityBadge highStake={hire.highStake} />
                   <span className="text-xs text-slate-500">
                     {hire.role} · day {daysOnBoard(hire.startDate)}
                     {hire.status === HireStatus.LEFT && hire.leftDate

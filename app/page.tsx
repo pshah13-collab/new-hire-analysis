@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { db } from "@/lib/db";
 import { assessRisk, checkInAverage, overdueTasks } from "@/lib/risk";
 import { managerPatterns, departmentPatterns } from "@/lib/ai/patterns";
-import { RiskBadge } from "@/components/Badges";
+import { RiskBadge, PriorityBadge } from "@/components/Badges";
 import { fmtDate, daysOnBoard, fmtShortDate } from "@/lib/format";
 import { HireStatus } from "@prisma/client";
 
@@ -69,7 +69,10 @@ async function DashboardContent() {
   const active = hires.filter((h) => h.status === HireStatus.ACTIVE);
 
   const assessments = hires.map((h) => ({ hire: h, risk: assessRisk(h) }));
-  const atRisk = assessments.filter((a) => a.risk.atRisk && a.hire.status === HireStatus.ACTIVE);
+  const atRisk = assessments
+    .filter((a) => a.risk.atRisk && a.hire.status === HireStatus.ACTIVE)
+    // High-stake roles sort first — they are the ones hardest to replace.
+    .sort((a, b) => Number(b.hire.highStake ?? false) - Number(a.hire.highStake ?? false));
 
   const onTrackHires = active.filter((h) => !assessRisk(h).atRisk);
   const onTrack = onTrackHires.length;
@@ -222,6 +225,7 @@ async function DashboardContent() {
                     <Link href={`/hires/${hire.id}`} className="font-medium text-sky-700 hover:underline">
                       {hire.name}
                     </Link>
+                    <PriorityBadge highStake={hire.highStake} />
                     <span className="text-xs text-slate-500">
                       {hire.role} · day {daysOnBoard(hire.startDate)} · manager {hire.managerName}
                     </span>

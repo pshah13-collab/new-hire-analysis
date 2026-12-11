@@ -51,6 +51,7 @@ export async function POST(req: NextRequest) {
         department,
         managerName,
         startDate,
+        highStake: body.highStake === true,
         tasks: {
           create: DEFAULT_TASKS.map((t) => ({
             title: t.title,

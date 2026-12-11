@@ -41,6 +41,7 @@ export type BriefingHire = {
   department: string;
   managerName: string;
   startDate: Date | string;
+  highStake?: boolean;
   tasks: BriefingTask[];
   checkIns: BriefingCheckIn[];
   actions: BriefingAction[];
@@ -199,6 +200,11 @@ function scoreRisk(hire: BriefingHire, now = new Date()): {
     risk = Math.max(0, risk - Math.min(6, activeActions * 2));
     concerns.push(`${activeActions} follow-up action${activeActions > 1 ? "s" : ""} still open`);
   }
+
+  // High-stake roles (leads, managers, hard-to-replace skills) are the
+  // ones an org can least afford to lose — a warning sign there counts
+  // for more, so they surface earlier in the bands.
+  if (hire.highStake) risk += 14;
 
   return { risk: Math.max(0, Math.min(97, Math.round(risk))), concerns, positives };
 }

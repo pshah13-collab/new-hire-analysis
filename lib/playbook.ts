@@ -12,6 +12,7 @@ export type Play = {
 };
 
 export type PlaybookInput = {
+  highStake?: boolean;
   latestScores: {
     managerScore: number | null;
     teamScore: number | null;
@@ -120,6 +121,19 @@ export function matchPlays(input: PlaybookInput): Play[] {
   if (input.missedCheckIns > 0) plays.push(MISSED_PLAY);
   if (input.overdueTasks > 0) plays.push(OVERDUE_PLAY);
   if (input.declining) plays.push(DECLINING_PLAY);
+
+  // High-stake roles are hard to backfill — leadership alignment comes
+  // first whenever any signal is present.
+  if (input.highStake && plays.length > 0) {
+    plays.unshift({
+      id: "high-stake-alignment",
+      title: "Align leadership on retention priority",
+      detail:
+        "This role is hard to replace. Walk the warning signs and the plays below through the hiring manager and HRBP lead: agree who owns what this week, and pre-plan the coverage option if the signals do not improve.",
+      owner: "HR",
+      dueInDays: 3,
+    });
+  }
 
   return plays.slice(0, 5);
 }

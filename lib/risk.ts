@@ -14,6 +14,11 @@
 
 export const LOW_SCORE_THRESHOLD = 2;
 export const OVERDUE_TASK_THRESHOLD = 2;
+// High-stake roles (leads, managers, hard-to-replace skills) are held to
+// a stricter bar — a middling 3/5 counts as a warning and a single
+// overdue task is enough to flag.
+export const HIGH_STAKE_SCORE_THRESHOLD = 3;
+export const HIGH_STAKE_OVERDUE_THRESHOLD = 1;
 
 // Minimal shape so the logic works on Prisma results and JSON alike.
 export type RiskTask = {
@@ -33,6 +38,7 @@ export type RiskCheckIn = {
 };
 
 export type RiskHire = {
+  highStake?: boolean;
   tasks: RiskTask[];
   checkIns: RiskCheckIn[];
 };
@@ -41,7 +47,10 @@ export function overdueTasks(hire: RiskHire, now: Date = new Date()): RiskTask[]
   return hire.tasks.filter((t) => !t.completed && new Date(t.dueDate) < now);
 }
 
-export function lowScores(hire: RiskHire): { dayNumber: number; question: string; score: number }[] {
+export function lowScores(
+  hire: RiskHire,
+  threshold: number = LOW_SCORE_THRESHOLD
+): { dayNumber: number; question: string; score: number }[] {
   const completed = hire.checkIns
     .filter((ci) => ci.completed)
     .sort((a, b) => a.dayNumber - b.dayNumber);
@@ -50,11 +59,11 @@ export function lowScores(hire: RiskHire): { dayNumber: number; question: string
   // should be rewarded immediately.
   const latest = completed[completed.length - 1];
   const found: { dayNumber: number; question: string; score: number }[] = [];
-  if (latest.managerScore != null && latest.managerScore <= LOW_SCORE_THRESHOLD)
+  if (latest.managerScore != null && latest.managerScore <= threshold)
     found.push({ dayNumber: latest.dayNumber, question: "Manager", score: latest.managerScore });
-  if (latest.teamScore != null && latest.teamScore <= LOW_SCORE_THRESHOLD)
+  if (latest.teamScore != null && latest.teamScore <= threshold)
     found.push({ dayNumber: latest.dayNumber, question: "Teammates", score: latest.teamScore });
-  if (latest.environmentScore != null && latest.environmentScore <= LOW_SCORE_THRESHOLD)
+  if (latest.environmentScore != null && latest.environmentScore <= threshold)
     found.push({ dayNumber: latest.dayNumber, question: "Environment", score: latest.environmentScore });
   return found;
 }
@@ -85,17 +94,24 @@ export type RiskAssessment = {
 
 export function assessRisk(hire: RiskHire, now: Date = new Date()): RiskAssessment {
   const reasons: string[] = [];
+  const highStake = hire.highStake === true;
 
-  for (const low of lowScores(hire)) {
+  for (const low of lowScores(
+    hire,
+    highStake ? HIGH_STAKE_SCORE_THRESHOLD : LOW_SCORE_THRESHOLD
+  )) {
     reasons.push(
       `Day ${low.dayNumber} check-in: "${low.question}" scored ${low.score}/5`
     );
   }
 
   const overdue = overdueTasks(hire, now);
-  if (overdue.length >= OVERDUE_TASK_THRESHOLD) {
+  const overdueThreshold = highStake
+    ? HIGH_STAKE_OVERDUE_THRESHOLD
+    : OVERDUE_TASK_THRESHOLD;
+  if (overdue.length >= overdueThreshold) {
     reasons.push(
-      `${overdue.length} overdue tasks (e.g. "${overdue[0].title}")`
+      `${overdue.length} overdue task${overdue.length === 1 ? "" : "s"} (e.g. "${overdue[0].title}")`
     );
   }
 
@@ -104,6 +120,10 @@ export function assessRisk(hire: RiskHire, now: Date = new Date()): RiskAssessme
     reasons.push(
       `Words in the day-${contradiction.dayNumber} check-in read negative despite OK scores — worth a direct conversation`
     );
+  }
+
+  if (highStake && reasons.length > 0) {
+    reasons.unshift("High-stake role — retention priority");
   }
 
   return { atRisk: reasons.length > 0, reasons };

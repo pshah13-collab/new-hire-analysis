@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { db } from "@/lib/db";
 import { assessRisk } from "@/lib/risk";
-import { RiskBadge, StatusBadge } from "@/components/Badges";
+import { RiskBadge, StatusBadge, PriorityBadge } from "@/components/Badges";
 import { fmtDate, daysOnBoard } from "@/lib/format";
 import { HireStatus } from "@prisma/client";
 import AddHireToggle from "@/components/AddHireToggle";
@@ -81,6 +81,7 @@ async function HiresTable() {
                   </td>
                   <td className="px-5 py-3">
                     <StatusBadge status={hire.status} />
+                    <PriorityBadge highStake={hire.highStake} />
                     {hire.status === HireStatus.LEFT && (
                       <p className="mt-1 text-xs text-slate-400">
                         {leftReasonLabel(hire.leftReason)}

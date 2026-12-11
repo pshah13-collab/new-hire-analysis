@@ -61,6 +61,9 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
       return bad("status", "Invalid status");
     data.status = body.status;
   }
+  if (body.highStake !== undefined) {
+    data.highStake = Boolean(body.highStake);
+  }
 
   let newStart: Date | null = null;
   if (body.startDate !== undefined) {

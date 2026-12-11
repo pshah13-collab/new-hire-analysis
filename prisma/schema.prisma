@@ -41,6 +41,7 @@ model NewHire {
   // Set when status is LEFT: when they left and why (HR-recorded).
   leftDate    DateTime?  @map("left_date")
   leftReason  LeftReason? @map("left_reason")
+  highStake   Boolean   @default(false) @map("high_stake")
   createdAt   DateTime   @default(now()) @map("created_at")
   updatedAt   DateTime   @updatedAt @map("updated_at")
 

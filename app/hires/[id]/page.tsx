@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { db } from "@/lib/db";
 import { assessRisk } from "@/lib/risk";
-import { RiskBadge, StatusBadge } from "@/components/Badges";
+import { RiskBadge, StatusBadge, PriorityBadge } from "@/components/Badges";
 import { fmtDate, daysOnBoard } from "@/lib/format";
 import HireForm from "@/components/HireForm";
 import DeleteHireButton from "@/components/DeleteHireButton";
@@ -76,6 +76,7 @@ async function HireDetailContent({
   const plays =
     hire.status === "ACTIVE"
       ? matchPlays({
+          highStake: hire.highStake,
           latestScores: latestDone
             ? {
                 managerScore: latestDone.managerScore,
@@ -134,6 +135,7 @@ async function HireDetailContent({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={hire.status} />
+            <PriorityBadge highStake={hire.highStake} />
             <RiskBadge atRisk={activeRisk} />
             <DeleteHireButton hireId={hire.id} hireName={hire.name} />
           </div>
