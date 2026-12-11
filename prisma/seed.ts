@@ -4,6 +4,9 @@ import "dotenv/config";
 import { PrismaClient, HireStatus, LeftReason, ActionStatus, ActionSource } from "@prisma/client";
 import { DEFAULT_TASKS, addDays, checkInDates } from "../lib/onboarding";
 import { analyzeCommentHeuristic } from "../lib/ai/sentiment";
+import { parseStoredAnalysis } from "../lib/ai/analysis";
+import { generateHireBriefing } from "../lib/ai/briefing";
+import { toBriefingHire } from "../lib/ai/server";
 import { checkInAverage } from "../lib/risk";
 import { generateCohort } from "./seed-cohort";
 
@@ -507,6 +510,54 @@ async function main() {
       `Seeded ${hire.name} (${seed.startDaysAgo} days in, status ${hire.status})`
     );
   }
+
+  // Pre-generate risk summaries with the same built-in pipeline the app
+  // uses (forced to the deterministic, no-LLM path) for about half of the
+  // reviewable hires — a fresh install then has a mix of Low / Medium /
+  // High summaries to look at, while the rest wait for HR to generate
+  // them on demand.
+  process.env.AI_PROVIDER = "none";
+
+  const seeded = await db.newHire.findMany({
+    include: { tasks: true, checkIns: { orderBy: { dayNumber: "asc" } }, actions: true },
+    orderBy: { createdAt: "asc" },
+  });
+
+  const reviewable = seeded.filter(
+    (h) => h.checkIns.filter((c) => c.completed).length >= 1
+  );
+
+  // Store every Medium/High summary plus every third Low one — flagged
+  // hires are exactly who HR would have run the summary for, and the
+  // remaining gaps show the on-demand generation flow.
+  let lowIndex = 0;
+  const bands = { low: 0, medium: 0, high: 0 };
+  for (const h of reviewable) {
+    const checked = {
+      ...h,
+      checkIns: h.checkIns.map((c) => ({
+        ...c,
+        aiAnalysis: parseStoredAnalysis(c.aiAnalysis),
+      })),
+    };
+    const briefing = await generateHireBriefing(toBriefingHire(checked));
+    if (briefing.band === "low" && lowIndex++ % 3 !== 0) continue;
+    await db.hireBriefing.create({
+      data: {
+        newHireId: h.id,
+        flightRisk: briefing.flightRisk,
+        summary: briefing.summary,
+        concerns: briefing.concerns,
+        positives: briefing.positives,
+        recommendedActions: briefing.recommendedActions,
+        source: briefing.source,
+      },
+    });
+    bands[briefing.band]++;
+  }
+  console.log(
+    `Seeded ${bands.low + bands.medium + bands.high} risk summaries (low: ${bands.low}, medium: ${bands.medium}, high: ${bands.high})`
+  );
 
   console.log("Done.");
 }

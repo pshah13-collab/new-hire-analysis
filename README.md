@@ -120,7 +120,7 @@ Then open http://localhost:3003.
    ```bash
    npm install
    npx prisma migrate deploy
-   npx prisma db seed   # loads demo data
+   npx prisma db seed   # loads demo data (including pre-generated risk summaries)
    ```
 
 3. **Run the app**
