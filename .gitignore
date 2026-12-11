@@ -4,3 +4,5 @@ demo.json
 *.tmp
 .DS_Store
 err.json
+/README.md
+products.py
