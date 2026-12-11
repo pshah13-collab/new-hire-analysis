@@ -2,6 +2,8 @@
 
 An internal HR tool that makes the first 90 days of every new hire visible, actionable and measurable.
 
+> New here? Start with **[Running it](#running-it)** — the repo is verified end-to-end from a fresh clone: copy `.env.example` to `.env`, install, migrate, seed, run.
+
 ## Why this exists
 
 New employees often leave within their first months and nobody can say why. Even where trackers and checklists exist for every hire, there is no bigger picture: feedback gets collected, but nothing connects the signals, nothing prompts HR to look, and nothing measures whether the follow-up actually helped. The analysis happens — the action doesn't.
@@ -196,6 +198,11 @@ prisma/                   Schema, migrations, seed data (65 hires with realistic
 Dockerfile                Multi-stage build + entrypoint (migrate, seed if empty, start)
 docker-compose.yml        App + PostgreSQL, wired together
 ```
+
+## Documentation
+
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** — the system in depth: the problem, intended users, primary workflows, component responsibilities, a full entity relationship diagram of the database models, and how information moves from the interface through the API and Prisma to PostgreSQL and back.
+- **[LICENSE](LICENSE)** — MIT.
 
 ## License
 
