@@ -63,6 +63,16 @@ erDiagram
 
 A full field-level entity relationship diagram is in [ARCHITECTURE.md](ARCHITECTURE.md#5-database-models-and-their-relationships).
 
+## How the risk analysis works
+
+The plain-language risk summaries are **not machine learning and require no API keys**. They are produced by a built-in, deterministic engine:
+
+1. **Rule-based scoring** — concrete signals from the hire's own records (low manager/teammate/environment scores, overdue tasks, missed check-ins, high-stake role) are weighted into a 0–100 flight-risk score.
+2. **Keyword sentiment analysis** — check-in comments are scanned against a sentiment/theme lexicon (e.g. absent manager, no feedback, blocked work), including contradictions between a score and its comment.
+3. **Template compilation** — the summary, concerns, positives and recommended actions are assembled from those findings. Every statement traces back to a stored fact.
+
+An optional LLM upgrade exists in the code (`AI_PROVIDER="openai"` or `"anthropic"` plus an API key) that rewrites briefings with a language model; if no key is set or the call fails, everything falls back to the built-in engine. Each briefing records its source, and the UI labels it accordingly ("Built-in analysis" vs "LLM").
+
 ## The five workflows
 
 ### 1. Onboard a new hire
