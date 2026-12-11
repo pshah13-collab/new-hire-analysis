@@ -388,6 +388,13 @@ async function ImpactContent() {
                   {o.flagDay != null ? `day ${o.flagDay} check-in scores` : "2+ overdue tasks"}
                   {o.flagDay != null && o.flaggedByTasks ? " + 2+ overdue tasks" : ""}
                 </p>
+                {hire.status === HireStatus.LEFT && (
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {hire.actions.length > 0
+                      ? `${hire.actions.length} follow-up${hire.actions.length === 1 ? "" : "s"} attempted before they left`
+                      : "No follow-ups attempted before they left"}
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {hire.checkIns

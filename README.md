@@ -49,14 +49,15 @@ New Hire Analysis closes that loop. It is built to be opened **every day**: HR s
 3. Write the hire's own words under **Notes from the conversation**, then click **Complete check-in** (or **Save as draft** to finish later).
 4. The comment is analyzed automatically — tone and themes feed the risk briefing. No manual tagging.
 
-### 4. Act on risk (risk summary + action plan)
+### 4. Act on risk (suggested plays + action plan)
 
 **Why it's here:** a flag without an action changes nothing. This is the loop that makes the tool worth opening daily.
 
-1. On a hire's profile, click **Generate summary**. You get a **Low / Medium / High** level, a plain-language explanation of what's going wrong (and what's working), and concrete recommended follow-ups.
-2. Click **Add all to action plan** (or add recommendations one by one). Each one comes with a suggested owner and due date.
-3. Work the plan: move actions from **Open** → **In progress** → **Done**, and add your own items if needed.
-4. Completing follow-ups lowers the risk level — the flag clears when the work is done, not when it's forgotten.
+1. On an at-risk hire's profile, the **Suggested plays** section lists the concrete interventions matched to their signals — e.g. a 1/5 manager score leads to: reset the 1:1 cadence, a skip-level listening conversation, coaching for the manager, and preparing reporting-line options.
+2. Click **Run this play** on the ones you choose — each lands in the action plan with an owner and a suggested due date. No generation step needed.
+3. Want the full narrative? Click **Generate summary** for the plain-language explanation of what's going wrong (and what's working).
+4. Work the plan: move actions from **Open** → **In progress** → **Done**. Completing follow-ups lowers the risk level — the flag clears when the work is done, not when it's forgotten.
+5. If the person still leaves, record it (workflow 5) — the Impact page then shows exactly which follow-ups were attempted before each departure.
 
 ### 5. Measure impact (record departures + the Impact page)
 
@@ -141,6 +142,7 @@ app/impact/page.tsx       Impact (retention impact analysis)
 app/api/                  REST endpoints for hires, tasks, check-ins, actions, briefings
 components/               UI: forms, task list, check-in form, action plan, badges
 lib/ai/                   Risk model: comment analysis, risk scoring, briefing generation
+lib/playbook.ts           Curated interventions matched to each hire's signals
 lib/                      Onboarding plan, formatting, shared logic
 prisma/                   Schema, migrations, seed data (61 hires with realistic histories)
 Dockerfile                Multi-stage build + entrypoint (migrate, seed if empty, start)

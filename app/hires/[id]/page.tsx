@@ -11,8 +11,11 @@ import TaskList from "@/components/TaskList";
 import CheckInList from "@/components/CheckInList";
 import AiBriefingCard from "@/components/AiBriefingCard";
 import ActionPlanCard from "@/components/ActionPlanCard";
+import PlaybookCard from "@/components/PlaybookCard";
 import { parseStoredAnalysis } from "@/lib/ai/analysis";
 import { riskLevelFor } from "@/lib/ai/briefing";
+import { matchPlays } from "@/lib/playbook";
+import { checkInAverage } from "@/lib/risk";
 import { leftReasonLabel } from "@/lib/labels";
 import type { RecommendedAction } from "@/lib/ai/types";
 
@@ -58,6 +61,35 @@ async function HireDetailContent({
   const openActions = hire.actions.filter(
     (a) => a.status === "OPEN" || a.status === "IN_PROGRESS"
   ).length;
+
+  // Playbook: match curated plays to the current signals (active hires
+  // only — departed hires keep their history as-is).
+  const completedSorted = hire.checkIns
+    .filter((c) => c.completed)
+    .sort((a, b) => a.dayNumber - b.dayNumber);
+  const latestDone = completedSorted[completedSorted.length - 1] ?? null;
+  const firstDone = completedSorted[0] ?? null;
+  const declining =
+    firstDone != null &&
+    latestDone != null &&
+    (checkInAverage(latestDone) ?? 0) - (checkInAverage(firstDone) ?? 0) <= -1;
+  const plays =
+    hire.status === "ACTIVE"
+      ? matchPlays({
+          latestScores: latestDone
+            ? {
+                managerScore: latestDone.managerScore,
+                teamScore: latestDone.teamScore,
+                environmentScore: latestDone.environmentScore,
+              }
+            : null,
+          missedCheckIns: hire.checkIns.filter(
+            (c) => !c.completed && new Date(c.scheduledDate) < new Date()
+          ).length,
+          overdueTasks: overdueCount,
+          declining,
+        })
+      : [];
 
   const briefingRow = hire.briefing
     ? {
@@ -120,7 +152,7 @@ async function HireDetailContent({
             <p className="mt-2 text-xs text-red-500">
               {openActions > 0
                 ? `${openActions} follow-up action${openActions === 1 ? "" : "s"} in the plan below`
-                : "Generate the risk summary below to get an action plan."}
+                : "Run a suggested play below, or generate the risk summary for the full picture."}
             </p>
           </div>
         ) : hire.status === "ACTIVE" ? (
@@ -164,6 +196,14 @@ async function HireDetailContent({
       </section>
 
       <AiBriefingCard hireId={hire.id} briefing={briefingRow} />
+
+      {plays.length > 0 && (
+        <PlaybookCard
+          hireId={hire.id}
+          plays={plays}
+          activeTitles={hire.actions.map((a) => a.title)}
+        />
+      )}
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <TaskList hireId={hire.id} tasks={hire.tasks} />
