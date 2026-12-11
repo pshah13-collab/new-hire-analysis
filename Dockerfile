@@ -2,6 +2,12 @@
 FROM node:22-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
+# The postinstall hook runs `prisma generate`, which loads the config and
+# schema, so both must be present before npm ci.
+COPY prisma.config.ts ./
+COPY prisma/schema.prisma ./prisma/schema.prisma
+# Prisma needs a DATABASE_URL string at config load; generate never connects.
+ENV DATABASE_URL="postgresql://build:build@localhost:5432/build?schema=public"
 RUN npm ci
 
 # ---- Stage 2: build (includes Prisma generate) -----------------------------
@@ -11,7 +17,8 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Prisma needs a DATABASE_URL string at config load; generate never connects.
 ENV DATABASE_URL="postgresql://build:build@localhost:5432/build?schema=public"
-# Generates the typed client into node_modules (@prisma/client).
+# Generates the typed client into node_modules (@prisma/client). Also runs
+# via the postinstall hook above; kept explicit for clarity.
 RUN npx prisma generate
 # Builds the Next.js app (.next).
 RUN npm run build
