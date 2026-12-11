@@ -125,7 +125,7 @@ async function DashboardContent() {
           href="/impact"
           className="rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
         >
-          Insights →
+          Impact →
         </Link>
         <Link
           href="/hires"

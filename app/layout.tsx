@@ -48,7 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 href="/impact"
                 className="rounded-md px-3 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
               >
-                Insights
+                Impact
               </Link>
             </nav>
           </div>

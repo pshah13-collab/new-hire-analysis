@@ -179,7 +179,7 @@ async function ImpactContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Insights</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Impact</h1>
         <p className="text-sm text-slate-500">Does following up on warning signs actually help?</p>
       </div>
 

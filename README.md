@@ -1,118 +1,90 @@
 # New Hire Analysis
 
-An internal HR tool for the first 90 days of every new hire. New hires often
-leave early, and the warning signs (an unfinished checklist, a bad day-30
-check-in, a manager nobody clicks with) get lost in email threads and
-spreadsheets. New Hire Analysis keeps all of it in one place, flags risk automatically,
-reads the signals HR doesn't have time to read, and — most importantly —
-drives the follow-up until it's actually done.
+An internal HR tool that makes the first 90 days of every new hire visible, actionable and measurable.
 
-## What it does
+## Why this exists
 
-- **Overview** — the HR team's daily scan: active hires vs. on-track vs.
-  at risk, average check-in
-  scores, task completion rate, check-ins that are due or missed, and
-  **cross-hire patterns** ("3 of Robert Hale's last hires were flagged" —
-  a manager problem, not a hire problem).
-- **Hires** — add, edit and remove hires. Adding a hire automatically
-  creates the default onboarding checklist (9 tasks) and the three
-  scheduled check-ins. Marking someone as *Left the company* requires the
-  departure date and reason, which feeds the impact report.
-- **Employee page** — per-hire view with tasks, 30/60/90 check-ins, profile
-  editing, and a risk banner explaining exactly *why* they are flagged.
-- **Automatic at-risk flag** — recomputed on every page load:
-  1. the newest completed check-in scored **2 or below** on any question,
-  2. **2 or more overdue** tasks, or
-  3. the check-in **comment reads negative while the scores look fine**
-     (the "fine, I guess" signal — detected by the AI comment analysis).
+New employees often leave within their first months and nobody can say why. Even where trackers and checklists exist for every hire, there is no bigger picture: feedback gets collected, but nothing connects the signals, nothing prompts HR to look, and nothing measures whether the follow-up actually helped. The analysis happens — the action doesn't.
 
-## The AI layer (works with or without an API key)
+New Hire Analysis closes that loop. It is built to be opened **every day**: HR sees at a glance who is at risk and why, records what they do about it, and leadership can see whether the follow-ups are working. The reading is done for you — check-in comments and scores are analyzed automatically and turned into plain-language risk summaries — so HR spends the day acting, not analyzing. The interface is deliberately simple: three pages, no training needed.
 
-Every AI feature has two implementations with the same output: an **LLM
-version** (used when a key is configured) and a **built-in heuristic
-version** (transparent, auditable, zero-cost, used otherwise). Set
-`AI_PROVIDER` in `.env` to upgrade; nothing else changes.
+## Who it's for
 
-1. **Comment analysis** — every check-in comment is analyzed for sentiment,
-   themes (manager / teammates / environment / workload / clarity / growth)
-   and *contradiction with the scores*. The result is stored on the
-   check-in, shown as chips in the UI, and feeds the risk flag.
-2. **Risk summary** — one click on the employee page produces a simple
-   risk level (Low / Medium / High — no scores shown to HR), a
-   plain-language narrative, concrete concerns
-   and positives, and **recommended follow-up actions** (title, owner, due
-   date). The scoring model is deterministic; the LLM (when enabled)
-   refines the wording.
- 3. **Action plan with follow-through** — recommended actions (or HR's own)
-    become tracked action items with owners and due dates. The plan shows
-    progress ("2 of 4 done · 1 overdue") and completing actions lowers the
-    flight risk. The at-risk flag only clears when the newest signals are
-    healthy — acting on the warning is part of the system, not an afterthought.
+- **HR coordinators / HR business partners** who onboard new hires — the daily scan, check-ins, task tracking and follow-ups.
+- **HR leadership** — who need to know whether the onboarding process is actually reducing early exits.
 
-## Insights
+## How it's organized
 
-The **Insights** page answers the questions leadership will actually ask:
+| Page | What it is |
+| --- | --- |
+| **Overview** | The daily scan: hires that need attention today, check-ins due now, the at-risk list and patterns across the team. Check it every morning. |
+| **Hires** | The roster: add hires, and manage each one's tasks, check-ins, risk summary and action plan. |
+| **Impact** | The leadership view: is the follow-up process actually working? |
 
-- **90-day retention** — of every hire whose first 90 days are decided
-  (they reached day 90, or left before it), how many were still here?
-- **Does following up actually help?** It compares flagged hires that
-  received a completed follow-up against flagged hires that didn't (the
-  natural comparison group) and counts how many **stayed vs left** in each
-  group, plus whether they **recovered**. Recovery is strict: the first
-  check-in after the warning sign (e.g. the day-60 feedback after a day-30
-  intervention) must improve past the low point — all scores ≥ 3 *and* a
-  higher average than at the warning — and the hire must not have left
-  before day 90. Someone who left after finishing the program is not
-  counted as an onboarding failure. A hire can also *self-recover* without
-  any follow-up, which is the honest counterfactual.
-- **Score movement** — average check-in scores before the intervention vs. at
-  the next checkpoint, per dimension (manager support, teammates, environment).
-- **Why people left** — when a hire is marked as *Left the company*, HR
-  records the departure date and a reason (manager, work culture, team fit,
-  pay, or personal). The Impact page charts these reasons as bars so the
-  longest bar points at what to fix first.
+## The five workflows
 
-The verdict banner stays honest about small samples ("directional until you
-have 10+ completed outcomes") and the per-hire breakdown shows the full
-trajectory (D30: 2.0 → D60: 4.0) behind every number.
+### 1. Onboard a new hire
 
-## The check-in questions
+**Why it's here:** adding a hire creates their checklist and their 30/60/90 day check-ins automatically, so nothing depends on someone's memory or a template folder.
 
-Every 30/60/90 check-in asks the new hire to score, 1–5:
+1. Open the **Hires** tab and click **Add hire**.
+2. Fill in full name, work email, role, department, manager and start date.
+3. Click **Add new hire** — the default onboarding checklist and the day-30/60/90 check-ins are created instantly, and you land on their profile.
 
-1. *My manager supports me well*
-2. *My teammates are friendly and helpful*
-3. *The work environment is good*
+### 2. Track onboarding tasks
 
-Scores of 1–2 are treated as warning signs, because those map to the three
-most common reasons new hires leave: a weak manager, an unwelcoming team,
-or a poor work environment.
+**Why it's here:** tasks that quietly go overdue are one of the earliest signs that a hire is stuck, blocked or disengaged — long before anyone says so out loud.
 
-## Tech stack
+1. Open a hire from the **Hires** tab.
+2. Tick each task as it's finished — the progress counter ("3 of 10 done") updates live.
+3. Add anything hire-specific with **+ Add task** (title, optional notes, due date).
+4. Overdue tasks turn red and feed the risk signals on the Overview page — treat them as signals, not just reminders.
 
-- Next.js 16 (App Router, React Server Components, Tailwind CSS 4)
-- Prisma 6 + PostgreSQL (running in Docker)
-- Route handlers under `/api` for all mutations
-- AI layer in `lib/ai/` — provider-agnostic (OpenAI / Anthropic / none)
+### 3. Run a check-in
 
-## Getting started
+**Why it's here:** the day-30/60/90 conversations are the main instrument for catching problems early. Their scores and honest comments are what every other signal in the tool is built on.
 
-### Option A — everything in Docker
+1. Open a hire — check-ins that are due (or overdue) are listed with their dates.
+2. Click **Record check-in** and score three things from the conversation: manager support, teammates and work environment (1 = strong warning, 5 = great).
+3. Write the hire's own words under **Notes from the conversation**, then click **Complete check-in** (or **Save as draft** to finish later).
+4. The comment is analyzed automatically — tone and themes feed the risk briefing. No manual tagging.
+
+### 4. Act on risk (risk summary + action plan)
+
+**Why it's here:** a flag without an action changes nothing. This is the loop that makes the tool worth opening daily.
+
+1. On a hire's profile, click **Generate summary**. You get a **Low / Medium / High** level, a plain-language explanation of what's going wrong (and what's working), and concrete recommended follow-ups.
+2. Click **Add all to action plan** (or add recommendations one by one). Each one comes with a suggested owner and due date.
+3. Work the plan: move actions from **Open** → **In progress** → **Done**, and add your own items if needed.
+4. Completing follow-ups lowers the risk level — the flag clears when the work is done, not when it's forgotten.
+
+### 5. Measure impact (record departures + the Impact page)
+
+**Why it's here:** leadership's real question is *"is any of this working?"* — answered with your own hires' data, not a survey or a gut feeling.
+
+1. When someone leaves, open their profile → **Edit profile** → set status to **Left the company**, record the **departure date** and the **reason for leaving**, and save.
+2. Open the **Impact** tab.
+3. Compare the two groups that matter: flagged hires HR **followed up on** vs. flagged hires **nobody acted on** — how many recovered, how many are still here, how many left before day 90.
+4. Read **Why people left** (the recorded reasons), browse each hire's trajectory across their check-ins, and check the overall verdict at the top of the page.
+
+---
+
+## Running it
+
+### Option A — Docker (everything included)
 
 ```bash
 docker compose up -d --build
 ```
 
-Starts both the Postgres database and the app (multi-stage build). The app
-applies the schema on boot and seeds the demo data if the database is empty.
-Then open http://localhost:3003.
+The database and app start together. On first boot the schema is migrated and demo data is seeded (including pre-generated risk summaries). Open **http://localhost:3003** — the app runs on port 3003 so it won't clash with a local dev server.
 
-### Option B — local dev (hot reload)
+### Option B — local development (hot reload)
 
-1. **Start the database**
+1. Start Postgres:
 
    ```bash
-   docker compose up -d
+   docker compose up -d db
    ```
 
 2. **Install dependencies and set up the database** (one time)
@@ -132,8 +104,7 @@ Then open http://localhost:3003.
    Then open http://localhost:3000
 
 The database runs on port **5434** (configured in `docker-compose.yml` and
-`.env`), so it won't clash with any other local Postgres. The containerized
-app serves on port **3003** so it won't clash with a local dev server.
+`.env`), so it won't clash with any other local Postgres.
 
 ### Schema changes (migrations)
 
@@ -147,55 +118,34 @@ npx prisma migrate dev --name describe_the_change
 Both Docker and `migrate deploy` apply committed migrations — never edit
 applied migration files.
 
-### Enabling the LLM (optional)
+## Tech stack
 
-Copy `.env.example` guidance into `.env`:
-
-```
-AI_PROVIDER=openai          # or "anthropic"
-OPENAI_API_KEY=sk-...       # or ANTHROPIC_API_KEY
-AI_MODEL=gpt-4o-mini        # optional override
-```
-
-Without a key, `AI_PROVIDER=none` keeps everything running on the built-in
-analysis — the app is fully functional and honest about which engine
-produced each output.
+| Layer | Tech |
+| --- | --- |
+| Application framework | Next.js |
+| Programming language | TypeScript |
+| User interface | React through Next.js |
+| Server-side communication | API endpoints |
+| Object-relational mapper | Prisma |
+| Database | PostgreSQL |
+| Containerization | Docker |
+| Version control | Git and GitHub |
 
 ## Project layout
 
 ```
-prisma/schema.prisma      NewHire, Task, CheckIn (+AI fields), HireBriefing, ActionItem
-prisma/seed.ts            Demo data (on-track and at-risk hires, actions)
-lib/db.ts                 Prisma client singleton
-lib/onboarding.ts         Default checklist, check-in schedule, questions
-lib/risk.ts               Automatic at-risk logic (pure, deterministic)
-lib/outcome.ts            Outcome classification for the impact report (recovered / self-recovered / not-improved / left / ...)
-lib/labels.ts             Human-readable labels (departure reasons)
-lib/ai/provider.ts        LLM client with graceful no-key fallback
-lib/ai/sentiment.ts       Built-in comment analyzer (lexicon + negation + themes)
-lib/ai/analysis.ts        Comment analysis entry point (LLM → heuristic)
-lib/ai/briefing.ts        Risk-level scoring (internal 0-100 → Low/Medium/High), narrative, actions
-lib/ai/patterns.ts        Cross-hire manager/department pattern detection
-lib/ai/server.ts          DB glue (analysis backfill, shape conversions)
 app/page.tsx              Overview (stats, patterns, at-risk, due check-ins — the daily scan)
 app/hires/page.tsx        Hires list + add form
-app/hires/[id]/page.tsx   Employee page (briefing, tasks, check-ins, actions)
-app/impact/page.tsx       Insights (retention impact analysis)
-app/api/                  Route handlers (hires, tasks, check-ins, briefings, actions)
-components/               Client components (forms, task list, AI cards)
+app/hires/[id]/page.tsx   Hire profile (tasks, check-ins, risk summary, action plan)
+app/impact/page.tsx       Impact (retention impact analysis)
+app/api/                  REST endpoints for hires, tasks, check-ins, actions, briefings
+components/               UI: forms, task list, check-in form, action plan, badges
+lib/ai/                   Risk model: comment analysis, risk scoring, briefing generation
+lib/                      Onboarding plan, formatting, shared logic
+prisma/                   Schema, migrations, seed data (61 hires with realistic histories)
+Dockerfile                Multi-stage build + entrypoint (migrate, seed if empty, start)
+docker-compose.yml        App + PostgreSQL, wired together
 ```
-
-## Tuning
-
-- Risk thresholds: `LOW_SCORE_THRESHOLD` and `OVERDUE_TASK_THRESHOLD` in
-  `lib/risk.ts`
-- Risk-level weights: `scoreRisk()` in `lib/ai/briefing.ts` (the numeric
-  model stays internal; HR only sees Low / Medium / High). Manager signals
-  deliberately weigh more than teammates/environment — a weak manager
-  relationship is the strongest early-exit predictor, which the departure
-  reasons in the leadership report confirm.
-- Sentiment/theme lexicons: `lib/ai/sentiment.ts` (kept human-readable so
-  HR can audit exactly why a comment was flagged)
 
 ## License
 
