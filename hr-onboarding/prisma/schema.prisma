@@ -1,0 +1,147 @@
+// Prisma schema for the HR Onboarding Tracker.
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-arm64-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Lifecycle of a new hire: actively onboarding, finished the 90-day
+// period successfully, or left the company during onboarding.
+enum HireStatus {
+  ACTIVE
+  COMPLETED
+  LEFT
+}
+
+// Why someone left during onboarding, as recorded by HR at offboarding.
+enum LeftReason {
+  MANAGER
+  WORK_CULTURE
+  TEAM
+  PAY
+  PERSONAL
+}
+
+// A person in their first 90 days at the company.
+model NewHire {
+  id          String     @id @default(cuid())
+  name        String
+  email       String     @unique
+  role        String
+  department  String
+  managerName String     @map("manager_name")
+  startDate   DateTime   @map("start_date")
+  status      HireStatus @default(ACTIVE)
+  // Set when status is LEFT: when they left and why (HR-recorded).
+  leftDate    DateTime?  @map("left_date")
+  leftReason  LeftReason? @map("left_reason")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  tasks    Task[]
+  checkIns CheckIn[]
+  briefing HireBriefing?
+  actions  ActionItem[]
+
+  @@map("new_hires")
+}
+
+// An onboarding checklist item for a new hire.
+model Task {
+  id          String    @id @default(cuid())
+  newHireId   String    @map("new_hire_id")
+  title       String
+  description String?
+  dueDate     DateTime  @map("due_date")
+  completed   Boolean   @default(false)
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  newHire NewHire @relation(fields: [newHireId], references: [id], onDelete: Cascade)
+
+  @@index([newHireId])
+  @@map("tasks")
+}
+
+// A scheduled 30 / 60 / 90 day check-in conversation.
+// Each check-in asks three questions, scored 1-5:
+//   - managerScore:   "My manager supports me well"
+//   - teamScore:      "My teammates are friendly and helpful"
+//   - environmentScore: "The work environment is good"
+model CheckIn {
+  id               String    @id @default(cuid())
+  newHireId        String    @map("new_hire_id")
+  dayNumber        Int       @map("day_number") // 30, 60 or 90
+  scheduledDate    DateTime  @map("scheduled_date")
+  completed        Boolean   @default(false)
+  managerScore     Int?      @map("manager_score")
+  teamScore        Int?      @map("team_score")
+  environmentScore Int?      @map("environment_score")
+  comments         String?
+  completedAt      DateTime? @map("completed_at")
+
+  // AI layer (see lib/ai): sentiment/themes extracted from the comment.
+  aiAnalysis Json? @map("ai_analysis")
+
+  newHire NewHire @relation(fields: [newHireId], references: [id], onDelete: Cascade)
+
+  @@unique([newHireId, dayNumber])
+  @@index([newHireId])
+  @@map("check_ins")
+}
+
+// The AI-generated risk briefing for a hire: flight-risk score, narrative
+// summary, and recommended interventions. One per hire (regenerated).
+model HireBriefing {
+  id        String   @id @default(cuid())
+  newHireId String   @unique @map("new_hire_id")
+  flightRisk Int     @map("flight_risk") // 0-100
+  summary   String
+  concerns  Json     // string[]
+  positives Json     // string[]
+  recommendedActions Json @map("recommended_actions")
+  source    String   @default("heuristic") // "heuristic" | "openai" | ...
+  createdAt DateTime @default(now()) @map("created_at")
+
+  newHire NewHire @relation(fields: [newHireId], references: [id], onDelete: Cascade)
+
+  @@map("hire_briefings")
+}
+
+// Follow-up actions (AI-suggested or added by HR) that make the at-risk
+// process close the loop: the flag stays until these are done.
+model ActionItem {
+  id        String      @id @default(cuid())
+  newHireId String      @map("new_hire_id")
+  title     String
+  detail    String?
+  owner     String?
+  dueDate   DateTime?   @map("due_date")
+  status    ActionStatus @default(OPEN)
+  source    ActionSource @default(HR)
+  createdAt DateTime    @default(now()) @map("created_at")
+  completedAt DateTime? @map("completed_at")
+
+  newHire NewHire @relation(fields: [newHireId], references: [id], onDelete: Cascade)
+
+  @@index([newHireId])
+  @@map("action_items")
+}
+
+enum ActionStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+  DISMISSED
+}
+
+enum ActionSource {
+  AI
+  HR
+}

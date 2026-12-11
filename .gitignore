@@ -1,0 +1,6 @@
+products.json
+check.json
+demo.json
+*.tmp
+.DS_Store
+err.json
