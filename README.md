@@ -167,6 +167,25 @@ The database and app start together. On first boot the schema is migrated and de
 The database runs on port **5434** (configured in `docker-compose.yml` and
 `.env`), so it won't clash with any other local Postgres.
 
+### Environment variables
+
+The app reads `.env` (git-ignored — create it with `cp .env.example .env`).
+Docker sets these itself in `docker-compose.yml`, so Option A needs no
+configuration; Option B needs `DATABASE_URL` at minimum.
+
+| Variable | Required | What it is for | Safe example value |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | Yes | PostgreSQL connection string used by Prisma (the app, migrations and seed). Point it at the compose database on `localhost:5434`. | `postgresql://hr:hr@localhost:5434/new_hire_analysis?schema=public` |
+| `AI_PROVIDER` | No (default `none`) | Which engine writes the briefings: `none` = built-in deterministic analysis, `openai` or `anthropic` = LLM. Missing key or failed call always falls back to built-in. | `none` |
+| `OPENAI_API_KEY` | Only if `AI_PROVIDER=openai` | Authenticates briefing generation against the OpenAI API. | `sk-your-key-here` |
+| `ANTHROPIC_API_KEY` | Only if `AI_PROVIDER=anthropic` | Authenticates briefing generation against the Anthropic API. | `sk-ant-your-key-here` |
+| `AI_MODEL` | No | Overrides the default LLM model for the chosen provider. | `gpt-4o-mini` |
+
+A few more variables (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`,
+`NEXT_TELEMETRY_DISABLED`, `NODE_ENV`) exist but are set automatically by
+`docker-compose.yml` / the Dockerfile — never put them in `.env`. Never
+commit real API keys; `.env` is git-ignored for exactly that reason.
+
 ### Schema changes (migrations)
 
 The schema is versioned in `prisma/migrations/`. After editing
