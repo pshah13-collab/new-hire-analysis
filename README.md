@@ -196,3 +196,7 @@ components/               Client components (forms, task list, AI cards)
   reasons in the leadership report confirm.
 - Sentiment/theme lexicons: `lib/ai/sentiment.ts` (kept human-readable so
   HR can audit exactly why a comment was flagged)
+
+## License
+
+MIT — see [LICENSE](LICENSE).
