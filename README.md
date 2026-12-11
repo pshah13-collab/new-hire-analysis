@@ -21,6 +21,46 @@ New Hire Analysis closes that loop. It is built to be opened **every day**: HR s
 | **Hires** | The roster: add hires, and manage each one's tasks, check-ins, risk summary and action plan. |
 | **Impact** | The leadership view: is the follow-up process actually working? |
 
+## How the data is organized
+
+Everything in the database hangs off one person: the **hire**. Adding a hire creates their checklist (**tasks**) and their three **check-ins**; as signals come in, the tool generates a **risk summary** and HR tracks **follow-up actions** against it. Delete a hire and all of it goes with them.
+
+```mermaid
+erDiagram
+    NEW_HIRE ||--o{ TASK : "gets a checklist<br/>(9 tasks auto-created)"
+    NEW_HIRE ||--o{ CHECK_IN : "gets 30/60/90-day<br/>check-ins (3 auto-created)"
+    NEW_HIRE ||--o| HIRE_BRIEFING : "gets one AI risk summary<br/>(regenerated on demand)"
+    NEW_HIRE ||--o{ ACTION_ITEM : "gets follow-up actions<br/>(from plays or added by HR)"
+
+    NEW_HIRE {
+        string name
+        string role
+        string manager_name "risk signals cluster here"
+        enum status "ACTIVE / COMPLETED / LEFT"
+        boolean high_stake "harder-to-fill roles"
+    }
+    TASK {
+        string title
+        boolean completed "overdue = risk signal"
+    }
+    CHECK_IN {
+        int day_number "30 / 60 / 90"
+        int manager_score "1-5"
+        int team_score "1-5"
+        int environment_score "1-5"
+    }
+    HIRE_BRIEFING {
+        int flight_risk "0-100"
+        string summary "plain-language why"
+    }
+    ACTION_ITEM {
+        string title
+        enum status "open to done closes the loop"
+    }
+```
+
+A full field-level entity relationship diagram is in [ARCHITECTURE.md](ARCHITECTURE.md#5-database-models-and-their-relationships).
+
 ## The five workflows
 
 ### 1. Onboard a new hire
@@ -144,7 +184,7 @@ components/               UI: forms, task list, check-in form, action plan, badg
 lib/ai/                   Risk model: comment analysis, risk scoring, briefing generation
 lib/playbook.ts           Curated interventions matched to each hire's signals
 lib/                      Onboarding plan, formatting, shared logic
-prisma/                   Schema, migrations, seed data (61 hires with realistic histories)
+prisma/                   Schema, migrations, seed data (65 hires with realistic histories)
 Dockerfile                Multi-stage build + entrypoint (migrate, seed if empty, start)
 docker-compose.yml        App + PostgreSQL, wired together
 ```
