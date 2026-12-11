@@ -36,7 +36,7 @@ New Hire Analysis closes that loop. It is built to be opened **every day**: HR s
 **Why it's here:** tasks that quietly go overdue are one of the earliest signs that a hire is stuck, blocked or disengaged — long before anyone says so out loud.
 
 1. Open a hire from the **Hires** tab.
-2. Tick each task as it's finished — the progress counter ("3 of 10 done") updates live.
+2. Tick each task as it's finished — the progress counter ("3 of 10 done") updates live. Tasks the tool can verify (the 30/60/90 goals conversations) **complete themselves automatically** when the matching check-in is done, marked with an **auto** tag — HR only ever handles what needs a human.
 3. Add anything hire-specific with **+ Add task** (title, optional notes, due date).
 4. Overdue tasks turn red and feed the risk signals on the Overview page — treat them as signals, not just reminders.
 

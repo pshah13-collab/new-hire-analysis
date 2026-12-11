@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { CHECKIN_QUESTIONS } from "@/lib/onboarding";
 import { analyzeComment } from "@/lib/ai/analysis";
 import { checkInAverage } from "@/lib/risk";
+import { autoCompleteForCheckIn } from "@/lib/automation";
 
 // Record (or update) a check-in: three scores on 1-5 plus comments.
 // A check-in can only be marked complete once all three scores are set.
@@ -77,5 +78,12 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   }
 
   const checkIn = await db.checkIn.update({ where: { id }, data });
+
+  // Milestone tasks the check-in proves are done (goal-setting
+  // conversations happen in the check-in) complete themselves.
+  if (data.completed === true) {
+    await autoCompleteForCheckIn(db, existing.newHireId, existing.dayNumber);
+  }
+
   return NextResponse.json(checkIn);
 }

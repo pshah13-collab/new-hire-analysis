@@ -12,6 +12,7 @@ export type TaskItem = {
   dueDate: Date | string;
   completed: boolean;
   completedAt: Date | string | null;
+  autoCompleted: boolean;
 };
 
 const input =
@@ -157,6 +158,11 @@ export default function TaskList({ hireId, tasks }: { hireId: string; tasks: Tas
                     </span>
                   ) : (
                     overdue && <span className="text-xs text-red-600">Due {fmtDate(task.dueDate)}</span>
+                  )}
+                  {task.autoCompleted && (
+                    <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700">
+                      auto
+                    </span>
                   )}
                 </div>
               </div>

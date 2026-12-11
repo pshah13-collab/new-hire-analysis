@@ -61,6 +61,7 @@ model Task {
   dueDate     DateTime  @map("due_date")
   completed   Boolean   @default(false)
   completedAt DateTime? @map("completed_at")
+  autoCompleted Boolean @default(false) @map("auto_completed")
   createdAt   DateTime  @default(now()) @map("created_at")
 
   newHire NewHire @relation(fields: [newHireId], references: [id], onDelete: Cascade)
